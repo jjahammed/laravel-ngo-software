@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+use App\Models\Role;
+use Datatables;
+use Illuminate\Support\Facades\Input;
+use Illuminate\Support\Facades\Validator;
+
+class RoleController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware('auth:admin');
+    }
+    
+    public function datatables(){
+        $datas = Role::orderBy('id','desc')->get();
+        return Datatables::of($datas)
+                                ->addColumn('action', function(Role $data) {
+                                    return '<div class="action-list"><a href="'.route('admin.role.edit',$data->id).'"><i class="fas fa-edit"></i> সম্পাদনা</a><a href="javascript:;" data-href="'.route('admin.role.delete',$data->id).'" data-toggle="modal" data-target="#confirm-delete" class="delete"><i class="fas fa-trash-alt"></i> মুছুন</a></div>';
+                                })
+                                ->editColumn('section',function(Role $data){
+                                    $labels = [
+                                        'pages' => 'পেইজ',
+                                        'newsLetter' => 'নিউজলেটার',
+                                        'contact_messages' => 'যোগাযোগ',
+                                        'languages' => 'ভাষা',
+                                        'general_settings' => 'সাধারণ',
+                                        'social_settings' => 'সোশ্যাল',
+                                        'seo_tools' => 'SEO',
+                                        'emails_settings' => 'ইমেইল',
+                                        'role_management' => 'রোল',
+                                        'font_option' => 'ফন্ট',
+                                        'user_management' => 'ইউজার',
+                                        'cache_management' => 'ক্যাশ',
+                                        'administration_management' => 'এডমিন',
+                                    ];
+                                    $value = $data->section ? json_decode($data->section, true) : [];
+                                    if (!is_array($value) || empty($value)) {
+                                        return '<span class="text-muted">—</span>';
+                                    }
+                                    $tags = collect($value)->map(function ($item) use ($labels) {
+                                        $text = $labels[$item] ?? str_replace('_', ' ', $item);
+                                        return '<span>'.e($text).'</span>';
+                                    })->implode('');
+                                    return '<div class="role-perm-tags">'.$tags.'</div>';
+                                })
+                                ->rawColumns(['action','section'])
+                                ->toJson();
+    }
+    public function index(){
+        // return $datas = Role::orderBy('id','desc')->get();
+        return view('admin.role.index');
+    }
+    public function create(){
+        return view('admin.role.create');
+    }
+    public function store(Request $request){
+        $rules = [
+            'name'  => 'required',
+            'section' => 'required',
+        ];
+        $validator = Validator::make($request->all(),$rules);
+        if($validator->fails()){
+            return response()->json(['errors'=>$validator->getMessageBag()->toArray()]);
+        }
+        $data  = new Role();
+        $input = $request->all();
+        $input['section'] = json_encode($request->section);
+        $data->fill($input)->save();
+        $msg = 'Data Added Successfully';
+        return response()->json($msg);
+    }
+    public function edit($id){
+        $data = Role::find($id);
+        $values = json_decode($data->section);
+        return view('admin.role.edit',compact('data','values'));
+    }
+    public function update(Request $request,$id){
+        $rules = [
+            'name'  => 'required',
+            'section' => 'required',
+        ];
+        $validator = Validator::make($request->all(),$rules);
+        if($validator->fails()){
+            return response()->json(['errors'=>$validator->getMessageBag()->toArray()]);
+        }
+        $data  = Role::find($id);
+        $input = $request->all();
+        $input['section'] = json_encode($request->section);
+        $data->update($input);
+        $msg = 'Data Updated Successfully';
+        return response()->json($msg);
+    }
+    public function delete($id){
+        $data  = Role::find($id)->delete();
+        $msg = 'Data Deleted Successfully';
+        return response()->json($msg);
+    }
+}

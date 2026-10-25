@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        if (!Schema::hasColumn('generalsettings', 'facebook_page_link')) {
+            return;
+        }
+
+        DB::statement('ALTER TABLE `generalsettings` MODIFY `facebook_page_link` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL');
+    }
+
+    public function down(): void
+    {
+        if (!Schema::hasColumn('generalsettings', 'facebook_page_link')) {
+            return;
+        }
+
+        DB::statement('ALTER TABLE `generalsettings` MODIFY `facebook_page_link` TEXT CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL');
+    }
+};
